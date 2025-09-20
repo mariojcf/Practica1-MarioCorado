@@ -1,0 +1,470 @@
+openapi: 3.0.0
+info:
+  title: Social Blog API - Practica No. 1 (SIN TOKENS)
+  description: |
+    API para gestionar usuarios, mensajes (posts) y relaciones de seguimiento.
+    **IMPORTANTE:** Esta versión NO usa tokens JWT. En su lugar, identifica al usuario mediante su `email` enviado en el cuerpo (`body`) o en la consulta (`query`).
+
+    ## 🚀 Pasos para hacer funcionar la API:
+
+    1. **Instalar Docker Desktop** y asegurarse de que esté corriendo.
+    2. **Crear contenedor PostgreSQL:**
+       ```bash
+       docker run -d \
+         --name postgres-api \
+         -e POSTGRES_DB=express_api_db \
+         -e POSTGRES_USER=api_user \
+         -e POSTGRES_PASSWORD=Umes2025 \
+         -p 5432:5432 \
+         postgres:16
+       ```
+    3. **Aplicar esquema SQL:**
+       ```bash
+       docker exec -i postgres-api psql -U api_user -d express_api_db < schema.sql
+       ```
+    4. **Clonar el repositorio y entrar a la carpeta:**
+       ```bash
+       cd practica1-mario-corado
+       ```
+    5. **Instalar dependencias:**
+       ```bash
+       npm install
+       ```
+    6. **Crear archivo `.env` con:**
+       ```env
+       PORT=3000
+       DB_HOST=localhost
+       DB_NAME=express_api_db
+       DB_USER=api_user
+       DB_PASSWORD=Umes2025
+       DB_PORT=5432
+       # JWT_SECRET ya no se usa
+       ```
+    7. **Iniciar el servidor:**
+       ```bash
+       npm run dev
+       ```
+    8. **Probar en Postman o curl en `http://localhost:3000`**
+
+  version: 1.1.0
+  contact:
+    name: Mario Corado
+    email: mario.corado@example.com
+servers:
+  - url: http://localhost:3000/api
+    description: Servidor local de desarrollo
+tags:
+  - name: Autenticación
+    description: Registro e inicio de sesión de usuarios
+  - name: Usuarios
+    description: Información y eliminación de usuario (identificado por email)
+  - name: Posts
+    description: Creación, listado y búsqueda de mensajes (identificado por email)
+  - name: Seguimiento
+    description: Seguir y dejar de seguir usuarios (identificado por email)
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Autenticación
+      summary: Registrar un nuevo usuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  example: "usuario@ejemplo.com"
+                password:
+                  type: string
+                  example: "clave123"
+      responses:
+        '201':
+          description: Usuario creado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Usuario registrado exitosamente"
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 1
+                      email:
+                        type: string
+                        example: "usuario@ejemplo.com"
+        '400':
+          description: El correo ya está registrado
+  /auth/login:
+    post:
+      tags:
+        - Autenticación
+      summary: Iniciar sesión (verifica credenciales, no genera token)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  example: "usuario@ejemplo.com"
+                password:
+                  type: string
+                  example: "clave123"
+      responses:
+        '200':
+          description: Login exitoso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Login exitoso"
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                        example: 1
+                      email:
+                        type: string
+                        example: "usuario@ejemplo.com"
+        '401':
+          description: Credenciales inválidas
+  /users/me:
+    get:
+      tags:
+        - Usuarios
+      summary: Obtener información del usuario (por email en query)
+      parameters:
+        - in: query
+          name: email
+          required: true
+          schema:
+            type: string
+          example: "usuario@ejemplo.com"
+      responses:
+        '200':
+          description: Información del usuario
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    example: 1
+                  email:
+                    type: string
+                    example: "usuario@ejemplo.com"
+        '400':
+          description: Email es requerido
+        '404':
+          description: Usuario no encontrado
+    delete:
+      tags:
+        - Usuarios
+      summary: Eliminar usuario y todos sus posts (por email en body)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  example: "usuario@ejemplo.com"
+      responses:
+        '200':
+          description: Usuario eliminado correctamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Usuario eliminado correctamente"
+        '400':
+          description: Email es requerido
+        '404':
+          description: Usuario no encontrado
+  /posts:
+    post:
+      tags:
+        - Posts
+      summary: Crear un nuevo post (identificado por email en body)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - content
+              properties:
+                email:
+                  type: string
+                  example: "usuario@ejemplo.com"
+                content:
+                  type: string
+                  example: "¡Mi primer post en el blog social!"
+      responses:
+        '201':
+          description: Post creado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                    example: 1
+                  content:
+                    type: string
+                    example: "¡Mi primer post en el blog social!"
+                  created_at:
+                    type: string
+                    format: date-time
+                    example: "2025-04-05T12:34:56.789Z"
+        '400':
+          description: Email y contenido son requeridos
+        '404':
+          description: Usuario no encontrado
+  /posts/latest:
+    get:
+      tags:
+        - Posts
+      summary: Obtener los últimos 10 posts (públicos)
+      responses:
+        '200':
+          description: Lista de los 10 posts más recientes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      example: 1
+                    content:
+                      type: string
+                      example: "¡Hola mundo!"
+                    created_at:
+                      type: string
+                      format: date-time
+                      example: "2025-04-05T12:34:56.789Z"
+                    author_email:
+                      type: string
+                      example: "usuario@ejemplo.com"
+  /posts/user/{userId}:
+    get:
+      tags:
+        - Posts
+      summary: Obtener posts de un usuario específico
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+          example: 1
+      responses:
+        '200':
+          description: Lista de posts del usuario
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      example: 1
+                    content:
+                      type: string
+                      example: "Post de ejemplo"
+                    created_at:
+                      type: string
+                      format: date-time
+                      example: "2025-04-05T12:34:56.789Z"
+                    author_email:
+                      type: string
+                      example: "usuario@ejemplo.com"
+  /posts/followed:
+    get:
+      tags:
+        - Posts
+      summary: Obtener posts de los usuarios que sigue el usuario (por email en query)
+      parameters:
+        - in: query
+          name: email
+          required: true
+          schema:
+            type: string
+          example: "usuario@ejemplo.com"
+      responses:
+        '200':
+          description: Lista de posts de seguidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      example: 2
+                    content:
+                      type: string
+                      example: "Post del usuario que sigo"
+                    created_at:
+                      type: string
+                      format: date-time
+                      example: "2025-04-05T13:00:00.000Z"
+                    author_email:
+                      type: string
+                      example: "seguido@ejemplo.com"
+        '400':
+          description: Email es requerido
+        '404':
+          description: Usuario no encontrado
+  /posts/search:
+    get:
+      tags:
+        - Posts
+      summary: Buscar posts por texto
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+          example: "hola"
+      responses:
+        '200':
+          description: Lista de posts que coinciden con la búsqueda
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: integer
+                      example: 1
+                    content:
+                      type: string
+                      example: "¡Hola a todos!"
+                    created_at:
+                      type: string
+                      format: date-time
+                      example: "2025-04-05T12:34:56.789Z"
+                    author_email:
+                      type: string
+                      example: "usuario@ejemplo.com"
+  /follow/follow/{userId}:
+    post:
+      tags:
+        - Seguimiento
+      summary: Seguir a un usuario (identificado por email en body)
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+          example: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  example: "usuario@ejemplo.com"
+      responses:
+        '200':
+          description: Ahora sigues a este usuario
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Ahora sigues a este usuario"
+        '400':
+          description: Email es requerido o Ya sigues a este usuario
+        '404':
+          description: Usuario que sigue no encontrado
+  /follow/unfollow/{userId}:
+    delete:
+      tags:
+        - Seguimiento
+      summary: Dejar de seguir a un usuario (identificado por email en body)
+      parameters:
+        - in: path
+          name: userId
+          required: true
+          schema:
+            type: integer
+          example: 2
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+              properties:
+                email:
+                  type: string
+                  example: "usuario@ejemplo.com"
+      responses:
+        '200':
+          description: Has dejado de seguir a este usuario
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: "Has dejado de seguir a este usuario"
+        '400':
+          description: Email es requerido
+        '404':
+          description: Usuario no encontrado
