@@ -102,6 +102,4 @@ En `package.json`:
 }
 ```
 
-✅ Listo para usar. Solo copia y pega este contenido en un archivo `README.md` en la raíz de tu proyecto.
 
-¿Quieres que te genere también los archivos básicos (`server.js`, `connection.js`, etc.)? ¡Avísame y te los paso completos!
